@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YouTrend Dark Mode</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Reset */
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Inter', sans-serif; }
+  body { background:#0f172a; color:#e2e8f0; }
+  
+  header { background:#1e293b; padding:15px 20px; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:100; }
+  header h1 { font-size:26px; background:linear-gradient(90deg,#3b82f6,#06b6d4); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  nav a { color:#cbd5e1; text-decoration:none; margin-left:20px; font-weight:500; transition:0.3s; }
+  nav a.active, nav a:hover { color:#3b82f6; }
+
+  .container { max-width:1200px; margin:20px auto; padding:0 15px; }
+  .category-bar { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:20px; }
+  .category-btn { padding:6px 16px; background:#1e293b; border:none; border-radius:20px; cursor:pointer; color:#cbd5e1; transition:0.3s; }
+  .category-btn.active, .category-btn:hover { background:#3b82f6; color:white; }
+
+  .trend-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:20px; }
+  .trend-card { background:#1e293b; border-radius:12px; overflow:hidden; transition:transform 0.3s; cursor:pointer; display:flex; flex-direction:column; }
+  .trend-card:hover { transform:translateY(-5px); }
+  .trend-card img { width:100%; height:180px; object-fit:cover; }
+  .trend-content { padding:15px; flex:1; display:flex; flex-direction:column; justify-content:space-between; }
+  .trend-title { font-size:16px; font-weight:600; margin-bottom:8px; color:#f1f5f9; }
+  .trend-info { font-size:13px; color:#94a3b8; margin-bottom:12px; }
+  .btn-insight { padding:6px 10px; border:none; border-radius:8px; background:#3b82f6; color:white; font-size:12px; cursor:pointer; transition:0.3s; }
+  .btn-insight:hover { background:#06b6d4; }
+
+  .search-bar { display:flex; gap:10px; margin-bottom:20px; }
+  .search-bar input { flex:1; padding:10px; border-radius:10px; border:none; font-size:14px; outline:none; }
+  .search-bar button { padding:10px 14px; border:none; border-radius:10px; background:#3b82f6; color:white; cursor:pointer; transition:0.3s; }
+  .search-bar button:hover { background:#06b6d4; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>YouTrend</h1>
+  <nav>
+    <a href="#" class="active" onclick="filterCategory('all')">All</a>
+    <a href="#" onclick="filterCategory('gaming')">🎮 Gaming</a>
+    <a href="#" onclick="filterCategory('music')">🎵 Music</a>
+    <a href="#" onclick="filterCategory('tech')">💻 Tech</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="Search trending videos...">
+    <button onclick="searchTrends()">🔍</button>
+  </div>
+
+  <div class="category-bar">
+    <button class="category-btn active" onclick="filterCategory('all')">All</button>
+    <button class="category-btn" onclick="filterCategory('gaming')">🎮 Gaming</button>
+    <button class="category-btn" onclick="filterCategory('music')">🎵 Music</button>
+    <button class="category-btn" onclick="filterCategory('tech')">💻 Tech</button>
+    <button class="category-btn" onclick="filterCategory('entertainment')">🎬 Entertainment</button>
+    <button class="category-btn" onclick="filterCategory('sports')"> Sports</button>
+    <button class="category-btn" onclick="filterCategory('news')">📰 News</button>
+  </div>
+
+  <div class="trend-grid" id="trendsGrid">
+    <!-- Video cards will be injected here -->
+  </div>
+</div>
+
+<script>
+const trendsGrid = document.getElementById('trendsGrid');
+let currentVideos = [];
+
+// Fetch trending videos from backend
+async function fetchTrends(category) {
+  trendsGrid.innerHTML = '<p>Loading...</p>';
+  try {
+    const res = await fetch(`http://localhost:3000/api/trending/${category}`);
+    if (!res.ok) throw new Error('Error fetching videos');
+    const videos = await res.json();
+    currentVideos = videos.map(video => ({
+      ...video,
+      liveViews: Number(video.statistics.viewCount)
+    }));
+
+    renderVideos();
+  } catch(err) {
+    trendsGrid.innerHTML = '<p style="color:red;">Failed to load trending videos</p>';
+    console.error(err);
+  }
+}
+
+// Render video cards
+function renderVideos() {
+  trendsGrid.innerHTML = '';
+  currentVideos.forEach((video, index) => {
+    const card = document.createElement('div');
+    card.classList.add('trend-card');
+    card.innerHTML = `
+      <img src="${video.snippet.thumbnails.medium.url}" alt="${video.snippet.title}">
+      <div class="trend-content">
+        <div>
+          <div class="trend-title">${video.snippet.title}</div>
+          <div class="trend-info" id="views-${index}">
+            ${video.snippet.channelTitle} • ${video.liveViews.toLocaleString()} views
+          </div>
+        </div>
+        <button class="btn-insight" onclick="alert('Insights coming soon!')">View Insights</button>
+      </div>
+    `;
+    trendsGrid.appendChild(card);
+  });
+}
+
+// Live increment simulation
+function simulateLiveViews() {
+  currentVideos.forEach((video, index) => {
+    // Random increment: 1-50 per 5 seconds
+    const increment = Math.floor(Math.random() * 50) + 1;
+    video.liveViews += increment;
+    const viewElem = document.getElementById(`views-${index}`);
+    if(viewElem) viewElem.textContent = `${video.snippet.channelTitle} • ${video.liveViews.toLocaleString()} views`;
+  });
+}
+
+// Category filtering
+function filterCategory(category) {
+  document.querySelectorAll('.category-btn').forEach(btn => btn.classList.remove('active'));
+  document.querySelector(`.category-btn[onclick="filterCategory('${category}')"]`).classList.add('active');
+  fetchTrends(category);
+}
+
+// Search placeholder
+function searchTrends() {
+  const query = document.getElementById('searchInput').value;
+  if(query) alert(`Search for: "${query}"`);
+}
+
+// Initial load
+fetchTrends('all');
+
+// Update live views every 5 seconds
+setInterval(simulateLiveViews, 5000);
+
+// Refresh data from API every 30 seconds
+setInterval(() => {
+  const active = document.querySelector('.category-btn.active').getAttribute('onclick').match(/'(\w+)'/)[1];
+  fetchTrends(active);
+}, 30000);
+</script>
+
+
+</body>
+</html>
